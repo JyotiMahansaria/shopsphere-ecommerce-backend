@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: shopsphere
+  datasource:
+    url: jdbc:mysql://localhost:3306/shopsphere
+    username: shopsphere_user
+    password: ShopSphereDb@2026!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update # Development only; use schema migrations and validate in production.
+    open-in-view: false
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+server:
+  port: 8080
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
