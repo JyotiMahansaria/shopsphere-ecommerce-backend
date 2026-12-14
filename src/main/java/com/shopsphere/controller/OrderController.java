@@ -2,7 +2,10 @@
 package com.shopsphere.controller;
 
 import com.shopsphere.dto.OrderResponse;
+import com.shopsphere.dto.UpdateOrderStatusRequest;
 import com.shopsphere.service.OrderService;
+
+import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,5 +50,18 @@ public class OrderController {
 
         return ResponseEntity.ok(
                 orderService.getOrderDetails(userId, orderId));
+    }
+    
+    @PutMapping("/{orderId}/status")
+    public ResponseEntity<OrderResponse> updateOrderStatus(
+            @PathVariable Long orderId,
+            @Valid @RequestBody UpdateOrderStatusRequest request) {
+
+        return ResponseEntity.ok(
+                orderService.updateOrderStatus(
+                        orderId,
+                        request.status()
+                )
+        );
     }
 }

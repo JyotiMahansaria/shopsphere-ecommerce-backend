@@ -4,6 +4,7 @@ package com.shopsphere.service;
 import com.shopsphere.dto.OrderItemResponse;
 import com.shopsphere.dto.OrderResponse;
 import com.shopsphere.entity.*;
+import com.shopsphere.exception.ResourceNotFoundException;
 import com.shopsphere.repository.*;
 
 import org.springframework.stereotype.Service;
@@ -136,5 +137,58 @@ public class OrderService {
                 order.getTotalAmount(),
                 itemResponses
         );
+    }
+    
+    
+    @Transactional
+    public OrderResponse updateOrderStatus(Long orderId, OrderStatus newStatus) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Order not found with id: " + orderId
+                        )
+                );
+
+        OrderStatus currentStatus = order.getStatus();
+
+        boolean validTransition = switch (currentStatus) {
+            case PLACED ->
+                    newStatus == OrderStatus.CONFIRMED
+                    || newStatus == OrderStatus.CANCELLED;
+
+            case CONFIRMED ->
+                    newStatus == OrderStatus.SHIPPED
+                    || newStatus == OrderStatus.CANCELLED;
+
+            case SHIPPED ->
+                    newStatus == OrderStatus.DELIVERED;
+
+            case DELIVERED, CANCELLED -> false;
+        };
+
+        if (!validTransition) {
+            throw new IllegalArgumentException(
+                    "Invalid order status transition from "
+                    + currentStatus + " to " + newStatus
+            );
+        }
+
+        // Restore inventory when an eligible order is cancelled.
+        if (newStatus == OrderStatus.CANCELLED) {
+            order.getItems().forEach(item -> {
+                Product product = item.getProduct();
+
+                product.setStock(
+                        product.getStock() + item.getQuantity()
+                );
+            });
+        }
+
+        order.setStatus(newStatus);
+
+        Order savedOrder = orderRepository.save(order);
+
+        return toOrderResponse(savedOrder);
     }
 }
