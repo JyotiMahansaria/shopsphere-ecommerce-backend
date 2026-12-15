@@ -26,11 +26,8 @@ public class CartService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
 
-    public CartService(
-            CartRepository cartRepository,
-            CartItemRepository cartItemRepository,
-            ProductRepository productRepository,
-            UserRepository userRepository) {
+    public CartService(CartRepository cartRepository, CartItemRepository cartItemRepository,
+            ProductRepository productRepository, UserRepository userRepository) {
 
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
@@ -43,18 +40,14 @@ public class CartService {
 
         validateQuantity(quantity);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
 
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseGet(() -> cartRepository.save(new Cart(user)));
+        Cart cart = cartRepository.findByUserId(userId).orElseGet(() -> cartRepository.save(new Cart(user)));
 
-        CartItem cartItem = cartItemRepository
-                .findByCartIdAndProductId(cart.getId(), productId)
-                .orElse(null);
+        CartItem cartItem = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId).orElse(null);
 
         int updatedQuantity = quantity;
 
@@ -81,15 +74,13 @@ public class CartService {
     @Transactional(readOnly = true)
     public CartResponse getCart(Long userId) {
 
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Cart not found"));
 
         return toCartResponse(cart);
     }
 
     @Transactional
-    public CartResponse updateQuantity(
-            Long userId, Long itemId, Integer quantity) {
+    public CartResponse updateQuantity(Long userId, Long itemId, Integer quantity) {
 
         validateQuantity(quantity);
 
@@ -99,8 +90,7 @@ public class CartService {
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
 
         if (!item.getCart().getId().equals(cart.getId())) {
-            throw new IllegalArgumentException(
-                    "Cart item does not belong to this user");
+            throw new IllegalArgumentException("Cart item does not belong to this user");
         }
 
         if (item.getProduct().getStock() < quantity) {
@@ -121,8 +111,7 @@ public class CartService {
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
 
         if (!item.getCart().getId().equals(cart.getId())) {
-            throw new IllegalArgumentException(
-                    "Cart item does not belong to this user");
+            throw new IllegalArgumentException("Cart item does not belong to this user");
         }
 
         cart.getItems().remove(item);
@@ -142,51 +131,33 @@ public class CartService {
 
     private Cart getCartEntity(Long userId) {
 
-        return cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
+        return cartRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Cart not found"));
     }
 
     private void validateQuantity(Integer quantity) {
 
         if (quantity == null || quantity <= 0) {
-            throw new IllegalArgumentException(
-                    "Quantity must be greater than zero");
+            throw new IllegalArgumentException("Quantity must be greater than zero");
         }
     }
 
     private CartResponse toCartResponse(Cart cart) {
 
-        List<CartItemResponse> itemResponses = cart.getItems()
-                .stream()
-                .map(this::toCartItemResponse)
-                .toList();
+        List<CartItemResponse> itemResponses = cart.getItems().stream().map(this::toCartItemResponse).toList();
 
-        BigDecimal totalAmount = itemResponses.stream()
-                .map(CartItemResponse::subtotal)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAmount = itemResponses.stream().map(CartItemResponse::subtotal).reduce(BigDecimal.ZERO,
+                BigDecimal::add);
 
-        return new CartResponse(
-                cart.getId(),
-                cart.getUser().getId(),
-                itemResponses,
-                totalAmount
-        );
+        return new CartResponse(cart.getId(), cart.getUser().getId(), itemResponses, totalAmount);
     }
 
     private CartItemResponse toCartItemResponse(CartItem item) {
 
         Product product = item.getProduct();
 
-        BigDecimal subtotal = product.getPrice()
-                .multiply(BigDecimal.valueOf(item.getQuantity()));
+        BigDecimal subtotal = product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
 
-        return new CartItemResponse(
-                item.getId(),
-                product.getId(),
-                product.getName(),
-                product.getPrice(),
-                item.getQuantity(),
-                subtotal
-        );
+        return new CartItemResponse(item.getId(), product.getId(), product.getName(), product.getPrice(),
+                item.getQuantity(), subtotal);
     }
 }

@@ -29,8 +29,7 @@ public class OrderItem {
     protected OrderItem() {
     }
 
-    public OrderItem(Order order, Product product, Integer quantity,
-                     BigDecimal unitPrice) {
+    public OrderItem(Order order, Product product, Integer quantity, BigDecimal unitPrice) {
         this.order = order;
         this.product = product;
         this.quantity = quantity;

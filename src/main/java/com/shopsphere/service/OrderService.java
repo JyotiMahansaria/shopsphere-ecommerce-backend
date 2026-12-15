@@ -20,10 +20,7 @@ public class OrderService {
     private final CartRepository cartRepository;
     private final UserRepository userRepository;
 
-    public OrderService(
-            OrderRepository orderRepository,
-            CartRepository cartRepository,
-            UserRepository userRepository) {
+    public OrderService(OrderRepository orderRepository, CartRepository cartRepository, UserRepository userRepository) {
 
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
@@ -33,15 +30,12 @@ public class OrderService {
     @Transactional
     public OrderResponse placeOrder(Long userId) {
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
 
-        Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
+        Cart cart = cartRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Cart not found"));
 
         if (cart.getItems().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Cannot place order with an empty cart");
+            throw new IllegalArgumentException("Cannot place order with an empty cart");
         }
 
         BigDecimal totalAmount = BigDecimal.ZERO;
@@ -52,12 +46,10 @@ public class OrderService {
             Product product = cartItem.getProduct();
 
             if (product.getStock() < cartItem.getQuantity()) {
-                throw new IllegalArgumentException(
-                        "Insufficient stock for product: " + product.getName());
+                throw new IllegalArgumentException("Insufficient stock for product: " + product.getName());
             }
 
-            BigDecimal subtotal = product.getPrice()
-                    .multiply(BigDecimal.valueOf(cartItem.getQuantity()));
+            BigDecimal subtotal = product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
 
             totalAmount = totalAmount.add(subtotal);
         }
@@ -70,17 +62,11 @@ public class OrderService {
 
             Product product = cartItem.getProduct();
 
-            OrderItem orderItem = new OrderItem(
-                    order,
-                    product,
-                    cartItem.getQuantity(),
-                    product.getPrice()
-            );
+            OrderItem orderItem = new OrderItem(order, product, cartItem.getQuantity(), product.getPrice());
 
             order.getItems().add(orderItem);
 
-            product.setStock(
-                    product.getStock() - cartItem.getQuantity());
+            product.setStock(product.getStock() - cartItem.getQuantity());
         }
 
         Order savedOrder = orderRepository.save(order);
@@ -98,18 +84,13 @@ public class OrderService {
             throw new RuntimeException("User not found");
         }
 
-        return orderRepository
-                .findByUserIdOrderByOrderDateDesc(userId)
-                .stream()
-                .map(this::toOrderResponse)
-                .toList();
+        return orderRepository.findByUserIdOrderByOrderDateDesc(userId).stream().map(this::toOrderResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public OrderResponse getOrderDetails(Long userId, Long orderId) {
 
-        Order order = orderRepository
-                .findByIdAndUserId(orderId, userId)
+        Order order = orderRepository.findByIdAndUserId(orderId, userId)
                 .orElseThrow(() -> new RuntimeException("Order not found"));
 
         return toOrderResponse(order);
@@ -117,61 +98,37 @@ public class OrderService {
 
     private OrderResponse toOrderResponse(Order order) {
 
-        List<OrderItemResponse> itemResponses = order.getItems()
-                .stream()
-                .map(item -> new OrderItemResponse(
-                        item.getProduct().getId(),
-                        item.getProduct().getName(),
-                        item.getQuantity(),
-                        item.getUnitPrice(),
-                        item.getUnitPrice().multiply(
-                                BigDecimal.valueOf(item.getQuantity()))
-                ))
+        List<OrderItemResponse> itemResponses = order.getItems().stream()
+                .map(item -> new OrderItemResponse(item.getProduct().getId(), item.getProduct().getName(),
+                        item.getQuantity(), item.getUnitPrice(),
+                        item.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()))))
                 .toList();
 
-        return new OrderResponse(
-                order.getId(),
-                order.getUser().getId(),
-                order.getOrderDate(),
-                order.getStatus(),
-                order.getTotalAmount(),
-                itemResponses
-        );
+        return new OrderResponse(order.getId(), order.getUser().getId(), order.getOrderDate(), order.getStatus(),
+                order.getTotalAmount(), itemResponses);
     }
-    
-    
+
     @Transactional
     public OrderResponse updateOrderStatus(Long orderId, OrderStatus newStatus) {
 
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Order not found with id: " + orderId
-                        )
-                );
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found with id: " + orderId));
 
         OrderStatus currentStatus = order.getStatus();
 
         boolean validTransition = switch (currentStatus) {
-            case PLACED ->
-                    newStatus == OrderStatus.CONFIRMED
-                    || newStatus == OrderStatus.CANCELLED;
+        case PLACED -> newStatus == OrderStatus.CONFIRMED || newStatus == OrderStatus.CANCELLED;
 
-            case CONFIRMED ->
-                    newStatus == OrderStatus.SHIPPED
-                    || newStatus == OrderStatus.CANCELLED;
+        case CONFIRMED -> newStatus == OrderStatus.SHIPPED || newStatus == OrderStatus.CANCELLED;
 
-            case SHIPPED ->
-                    newStatus == OrderStatus.DELIVERED;
+        case SHIPPED -> newStatus == OrderStatus.DELIVERED;
 
-            case DELIVERED, CANCELLED -> false;
+        case DELIVERED, CANCELLED -> false;
         };
 
         if (!validTransition) {
             throw new IllegalArgumentException(
-                    "Invalid order status transition from "
-                    + currentStatus + " to " + newStatus
-            );
+                    "Invalid order status transition from " + currentStatus + " to " + newStatus);
         }
 
         // Restore inventory when an eligible order is cancelled.
@@ -179,9 +136,7 @@ public class OrderService {
             order.getItems().forEach(item -> {
                 Product product = item.getProduct();
 
-                product.setStock(
-                        product.getStock() + item.getQuantity()
-                );
+                product.setStock(product.getStock() + item.getQuantity());
             });
         }
 

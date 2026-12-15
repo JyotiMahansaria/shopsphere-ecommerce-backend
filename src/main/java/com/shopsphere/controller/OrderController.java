@@ -25,8 +25,7 @@ public class OrderController {
 
     // Place an order using the customer's cart
     @PostMapping("/checkout")
-    public ResponseEntity<OrderResponse> placeOrder(
-            @RequestParam Long userId) {
+    public ResponseEntity<OrderResponse> placeOrder(@RequestParam Long userId) {
 
         OrderResponse response = orderService.placeOrder(userId);
 
@@ -35,33 +34,22 @@ public class OrderController {
 
     // Get customer's order history
     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getOrderHistory(
-            @RequestParam Long userId) {
+    public ResponseEntity<List<OrderResponse>> getOrderHistory(@RequestParam Long userId) {
 
-        return ResponseEntity.ok(
-                orderService.getOrderHistory(userId));
+        return ResponseEntity.ok(orderService.getOrderHistory(userId));
     }
 
     // Get details of a particular order
     @GetMapping("/{orderId}")
-    public ResponseEntity<OrderResponse> getOrderDetails(
-            @PathVariable Long orderId,
-            @RequestParam Long userId) {
+    public ResponseEntity<OrderResponse> getOrderDetails(@PathVariable Long orderId, @RequestParam Long userId) {
 
-        return ResponseEntity.ok(
-                orderService.getOrderDetails(userId, orderId));
+        return ResponseEntity.ok(orderService.getOrderDetails(userId, orderId));
     }
-    
+
     @PutMapping("/{orderId}/status")
-    public ResponseEntity<OrderResponse> updateOrderStatus(
-            @PathVariable Long orderId,
+    public ResponseEntity<OrderResponse> updateOrderStatus(@PathVariable Long orderId,
             @Valid @RequestBody UpdateOrderStatusRequest request) {
 
-        return ResponseEntity.ok(
-                orderService.updateOrderStatus(
-                        orderId,
-                        request.status()
-                )
-        );
+        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, request.status()));
     }
 }

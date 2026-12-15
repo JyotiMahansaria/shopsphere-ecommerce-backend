@@ -4,15 +4,8 @@ package com.shopsphere.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(
-    name = "cart_items",
-    uniqueConstraints = {
-        @UniqueConstraint(
-            name = "uk_cart_product",
-            columnNames = {"cart_id", "product_id"}
-        )
-    }
-)
+@Table(name = "cart_items", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_cart_product", columnNames = { "cart_id", "product_id" }) })
 public class CartItem {
 
     @Id
