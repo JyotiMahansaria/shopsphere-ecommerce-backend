@@ -19,3 +19,7 @@ server:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+app:
+  jwt:
+    secret: ${JWT_SECRET:/nqjM2+lJgFR6IluMulmA8QzlBEWwz2sZvhM6dt15vQ=}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}

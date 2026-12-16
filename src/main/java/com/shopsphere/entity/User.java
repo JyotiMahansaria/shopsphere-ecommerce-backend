@@ -28,7 +28,7 @@ public class User {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Cart cart;
 
-    protected User() {
+    public User() {
     }
 
     public User(String name, String email, String passwordHash, Role role) {
