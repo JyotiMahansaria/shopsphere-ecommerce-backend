@@ -1,6 +1,12 @@
 
 package com.shopsphere.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.shopsphere.dto.CartItemResponse;
 import com.shopsphere.dto.CartResponse;
 import com.shopsphere.entity.Cart;
@@ -12,12 +18,6 @@ import com.shopsphere.repository.CartRepository;
 import com.shopsphere.repository.ProductRepository;
 import com.shopsphere.repository.UserRepository;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.util.List;
-
 @Service
 public class CartService {
 
@@ -26,8 +26,11 @@ public class CartService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
 
-    public CartService(CartRepository cartRepository, CartItemRepository cartItemRepository,
-            ProductRepository productRepository, UserRepository userRepository) {
+    public CartService(
+            CartRepository cartRepository,
+            CartItemRepository cartItemRepository,
+            ProductRepository productRepository,
+            UserRepository userRepository) {
 
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
@@ -36,18 +39,21 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse addProduct(Long userId, Long productId, Integer quantity) {
+    public CartResponse addProduct(String email, Long productId, Integer quantity) {
 
         validateQuantity(quantity);
 
-        User user = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("User not found"));
+        User user = getUserByEmail(email);
 
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
 
-        Cart cart = cartRepository.findByUserId(userId).orElseGet(() -> cartRepository.save(new Cart(user)));
+        Cart cart = cartRepository.findByUserId(user.getId())
+                .orElseGet(() -> cartRepository.save(new Cart(user)));
 
-        CartItem cartItem = cartItemRepository.findByCartIdAndProductId(cart.getId(), productId).orElse(null);
+        CartItem cartItem = cartItemRepository
+                .findByCartIdAndProductId(cart.getId(), productId)
+                .orElse(null);
 
         int updatedQuantity = quantity;
 
@@ -72,19 +78,23 @@ public class CartService {
     }
 
     @Transactional(readOnly = true)
-    public CartResponse getCart(Long userId) {
+    public CartResponse getCart(String email) {
 
-        Cart cart = cartRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Cart not found"));
+        User user = getUserByEmail(email);
+
+        Cart cart = cartRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new RuntimeException("Cart not found"));
 
         return toCartResponse(cart);
     }
 
     @Transactional
-    public CartResponse updateQuantity(Long userId, Long itemId, Integer quantity) {
+    public CartResponse updateQuantity(String email, Long itemId, Integer quantity) {
 
         validateQuantity(quantity);
 
-        Cart cart = getCartEntity(userId);
+        User user = getUserByEmail(email);
+        Cart cart = getCartEntity(user.getId());
 
         CartItem item = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
@@ -103,9 +113,10 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse removeItem(Long userId, Long itemId) {
+    public CartResponse removeItem(String email, Long itemId) {
 
-        Cart cart = getCartEntity(userId);
+        User user = getUserByEmail(email);
+        Cart cart = getCartEntity(user.getId());
 
         CartItem item = cartItemRepository.findById(itemId)
                 .orElseThrow(() -> new RuntimeException("Cart item not found"));
@@ -120,18 +131,26 @@ public class CartService {
     }
 
     @Transactional
-    public CartResponse clearCart(Long userId) {
+    public CartResponse clearCart(String email) {
 
-        Cart cart = getCartEntity(userId);
+        User user = getUserByEmail(email);
+        Cart cart = getCartEntity(user.getId());
 
         cart.getItems().clear();
 
         return toCartResponse(cart);
     }
 
+    private User getUserByEmail(String email) {
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
     private Cart getCartEntity(Long userId) {
 
-        return cartRepository.findByUserId(userId).orElseThrow(() -> new RuntimeException("Cart not found"));
+        return cartRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Cart not found"));
     }
 
     private void validateQuantity(Integer quantity) {
@@ -143,21 +162,35 @@ public class CartService {
 
     private CartResponse toCartResponse(Cart cart) {
 
-        List<CartItemResponse> itemResponses = cart.getItems().stream().map(this::toCartItemResponse).toList();
+        List<CartItemResponse> itemResponses = cart.getItems()
+                .stream()
+                .map(this::toCartItemResponse)
+                .toList();
 
-        BigDecimal totalAmount = itemResponses.stream().map(CartItemResponse::subtotal).reduce(BigDecimal.ZERO,
-                BigDecimal::add);
+        BigDecimal totalAmount = itemResponses.stream()
+                .map(CartItemResponse::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        return new CartResponse(cart.getId(), cart.getUser().getId(), itemResponses, totalAmount);
+        return new CartResponse(
+                cart.getId(),
+                cart.getUser().getId(),
+                itemResponses,
+                totalAmount);
     }
 
     private CartItemResponse toCartItemResponse(CartItem item) {
 
         Product product = item.getProduct();
 
-        BigDecimal subtotal = product.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+        BigDecimal subtotal = product.getPrice()
+                .multiply(BigDecimal.valueOf(item.getQuantity()));
 
-        return new CartItemResponse(item.getId(), product.getId(), product.getName(), product.getPrice(),
-                item.getQuantity(), subtotal);
+        return new CartItemResponse(
+                item.getId(),
+                product.getId(),
+                product.getName(),
+                product.getPrice(),
+                item.getQuantity(),
+                subtotal);
     }
 }

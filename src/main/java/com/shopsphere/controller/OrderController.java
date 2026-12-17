@@ -9,6 +9,9 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,33 +26,46 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-    // Place an order using the customer's cart
+    // Place an order for the logged-in customer
     @PostMapping("/checkout")
-    public ResponseEntity<OrderResponse> placeOrder(@RequestParam Long userId) {
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<OrderResponse> placeOrder(
+            @AuthenticationPrincipal UserDetails userDetails) {
 
-        OrderResponse response = orderService.placeOrder(userId);
+        OrderResponse response = orderService.placeOrder(userDetails.getUsername());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Get customer's order history
+    // Get the logged-in customer's order history
     @GetMapping
-    public ResponseEntity<List<OrderResponse>> getOrderHistory(@RequestParam Long userId) {
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<List<OrderResponse>> getOrderHistory(
+            @AuthenticationPrincipal UserDetails userDetails) {
 
-        return ResponseEntity.ok(orderService.getOrderHistory(userId));
+        return ResponseEntity.ok(
+                orderService.getOrderHistory(userDetails.getUsername()));
     }
 
-    // Get details of a particular order
+    // Get details of an order belonging to the logged-in customer
     @GetMapping("/{orderId}")
-    public ResponseEntity<OrderResponse> getOrderDetails(@PathVariable Long orderId, @RequestParam Long userId) {
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<OrderResponse> getOrderDetails(
+            @PathVariable Long orderId,
+            @AuthenticationPrincipal UserDetails userDetails) {
 
-        return ResponseEntity.ok(orderService.getOrderDetails(userId, orderId));
+        return ResponseEntity.ok(
+                orderService.getOrderDetails(userDetails.getUsername(), orderId));
     }
 
+    // Only ADMIN can update order status
     @PutMapping("/{orderId}/status")
-    public ResponseEntity<OrderResponse> updateOrderStatus(@PathVariable Long orderId,
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<OrderResponse> updateOrderStatus(
+            @PathVariable Long orderId,
             @Valid @RequestBody UpdateOrderStatusRequest request) {
 
-        return ResponseEntity.ok(orderService.updateOrderStatus(orderId, request.status()));
+        return ResponseEntity.ok(
+                orderService.updateOrderStatus(orderId, request.status()));
     }
 }

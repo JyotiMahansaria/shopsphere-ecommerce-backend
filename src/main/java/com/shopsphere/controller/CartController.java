@@ -1,16 +1,26 @@
 
 package com.shopsphere.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.shopsphere.dto.AddCartItemRequest;
 import com.shopsphere.dto.CartResponse;
 import com.shopsphere.dto.UpdateCartItemRequest;
 import com.shopsphere.service.CartService;
 
 import jakarta.validation.Valid;
-
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/cart")
@@ -22,41 +32,62 @@ public class CartController {
         this.cartService = cartService;
     }
 
-    // Add a product to the cart
+    // Add a product to the logged-in customer's cart
+    @PreAuthorize("hasRole('CUSTOMER')")
     @PostMapping("/items")
-    public ResponseEntity<CartResponse> addProduct(@Valid @RequestBody AddCartItemRequest request) {
+    public ResponseEntity<CartResponse> addProduct(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody AddCartItemRequest request) {
 
-        CartResponse response = cartService.addProduct(request.userId(), request.productId(), request.quantity());
+        CartResponse response = cartService.addProduct(
+                userDetails.getUsername(),
+                request.productId(),
+                request.quantity());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    // Get customer's cart
+    // Get the logged-in customer's cart
+    @PreAuthorize("hasRole('CUSTOMER')")
     @GetMapping
-    public ResponseEntity<CartResponse> getCart(@RequestParam Long userId) {
+    public ResponseEntity<CartResponse> getCart(
+            @AuthenticationPrincipal UserDetails userDetails) {
 
-        return ResponseEntity.ok(cartService.getCart(userId));
+        return ResponseEntity.ok(cartService.getCart(userDetails.getUsername()));
     }
 
     // Update cart item quantity
+    @PreAuthorize("hasRole('CUSTOMER')")
     @PutMapping("/items/{itemId}")
-    public ResponseEntity<CartResponse> updateQuantity(@PathVariable Long itemId, @RequestParam Long userId,
+    public ResponseEntity<CartResponse> updateQuantity(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long itemId,
             @Valid @RequestBody UpdateCartItemRequest request) {
 
-        return ResponseEntity.ok(cartService.updateQuantity(userId, itemId, request.quantity()));
+        return ResponseEntity.ok(
+                cartService.updateQuantity(
+                        userDetails.getUsername(),
+                        itemId,
+                        request.quantity()));
     }
 
-    // Remove one item from cart
+    // Remove one item from the logged-in customer's cart
+    @PreAuthorize("hasRole('CUSTOMER')")
     @DeleteMapping("/items/{itemId}")
-    public ResponseEntity<CartResponse> removeItem(@PathVariable Long itemId, @RequestParam Long userId) {
+    public ResponseEntity<CartResponse> removeItem(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long itemId) {
 
-        return ResponseEntity.ok(cartService.removeItem(userId, itemId));
+        return ResponseEntity.ok(
+                cartService.removeItem(userDetails.getUsername(), itemId));
     }
 
-    // Clear entire cart
+    // Clear the logged-in customer's cart
+    @PreAuthorize("hasRole('CUSTOMER')")
     @DeleteMapping
-    public ResponseEntity<CartResponse> clearCart(@RequestParam Long userId) {
+    public ResponseEntity<CartResponse> clearCart(
+            @AuthenticationPrincipal UserDetails userDetails) {
 
-        return ResponseEntity.ok(cartService.clearCart(userId));
+        return ResponseEntity.ok(cartService.clearCart(userDetails.getUsername()));
     }
 }
