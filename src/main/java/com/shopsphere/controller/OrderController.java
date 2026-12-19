@@ -4,7 +4,7 @@ package com.shopsphere.controller;
 import com.shopsphere.dto.OrderResponse;
 import com.shopsphere.dto.UpdateOrderStatusRequest;
 import com.shopsphere.service.OrderService;
-
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -18,6 +18,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/orders")
+@SecurityRequirement(name = "Bearer Authentication")
 public class OrderController {
 
     private final OrderService orderService;

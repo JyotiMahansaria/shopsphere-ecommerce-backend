@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import com.shopsphere.dto.AddCartItemRequest;
 import com.shopsphere.dto.CartResponse;
 import com.shopsphere.dto.UpdateCartItemRequest;
@@ -24,6 +24,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/cart")
+@SecurityRequirement(name = "Bearer Authentication")
 public class CartController {
 
     private final CartService cartService;

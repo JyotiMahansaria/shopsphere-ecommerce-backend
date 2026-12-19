@@ -2,7 +2,7 @@
 package com.shopsphere.controller;
 
 import java.math.BigDecimal;
-
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +25,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/products")
+
 public class ProductController {
 
     private final ProductService service;
@@ -32,7 +33,8 @@ public class ProductController {
     public ProductController(ProductService service) {
         this.service = service;
     }
-
+    
+    @SecurityRequirement(name = "Bearer Authentication")
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
@@ -59,6 +61,7 @@ public class ProductController {
         return service.search(keyword, categoryId, minPrice, maxPrice, page, size, sortBy, direction);
     }
 
+    @SecurityRequirement(name = "Bearer Authentication")
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ProductResponse update(
@@ -68,6 +71,7 @@ public class ProductController {
         return service.update(id, request);
     }
 
+    @SecurityRequirement(name = "Bearer Authentication")
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
