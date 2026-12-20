@@ -4,6 +4,8 @@ package com.shopsphere.exception;
 import java.time.Instant;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    
+    private static final Logger logger =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // Resource not found - 404
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -85,11 +90,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> internalServerError(Exception ex) {
 
-        return ResponseEntity.internalServerError().body(
-                Map.of(
-                        "timestamp", Instant.now(),
-                        "status", 500,
-                        "error", "Internal Server Error",
-                        "message", "An unexpected error occurred"));
+        logger.error("Unexpected application error occurred", ex);
+
+        return ResponseEntity.internalServerError().body(Map.of(
+            "timestamp", Instant.now(),
+            "status", 500,
+            "error", "Internal Server Error",
+            "message", "An unexpected error occurred"));
     }
 }
