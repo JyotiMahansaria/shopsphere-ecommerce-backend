@@ -24,6 +24,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<?> notFound(ResourceNotFoundException ex) {
 
+        logger.error("Unexpected application error occurred", ex);
+        
         return ResponseEntity.status(404).body(
                 Map.of(
                         "timestamp", Instant.now(),
@@ -36,6 +38,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<?> badRequest(IllegalArgumentException ex) {
 
+        logger.error("Unexpected application error occurred", ex);
+        
         return ResponseEntity.badRequest().body(
                 Map.of(
                         "timestamp", Instant.now(),
@@ -48,6 +52,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> validation(MethodArgumentNotValidException ex) {
 
+        logger.error("Unexpected application error occurred", ex);
+        
         var errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         error -> error.getField(),
@@ -66,6 +72,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<?> invalidJson(HttpMessageNotReadableException ex) {
 
+        logger.error("Unexpected application error occurred", ex);
         return ResponseEntity.badRequest().body(
                 Map.of(
                         "timestamp", Instant.now(),
@@ -78,6 +85,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<?> dataIntegrityViolation(DataIntegrityViolationException ex) {
 
+        logger.error("Unexpected application error occurred", ex);
+        
         return ResponseEntity.status(409).body(
                 Map.of(
                         "timestamp", Instant.now(),

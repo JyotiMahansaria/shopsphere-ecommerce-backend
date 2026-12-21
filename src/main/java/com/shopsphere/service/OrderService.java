@@ -139,46 +139,85 @@ public class OrderService {
                 itemResponses);
     }
 
+
     @Transactional
     public OrderResponse updateOrderStatus(Long orderId, OrderStatus newStatus) {
-
+    
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Order not found with id: " + orderId));
-
+    
         OrderStatus currentStatus = order.getStatus();
-
+    
         boolean validTransition = switch (currentStatus) {
             case PLACED ->
                     newStatus == OrderStatus.CONFIRMED || newStatus == OrderStatus.CANCELLED;
-
+    
             case CONFIRMED ->
                     newStatus == OrderStatus.SHIPPED || newStatus == OrderStatus.CANCELLED;
-
+    
             case SHIPPED ->
                     newStatus == OrderStatus.DELIVERED;
-
+    
             case DELIVERED, CANCELLED -> false;
         };
-
+    
         if (!validTransition) {
             throw new IllegalArgumentException(
                     "Invalid order status transition from "
                             + currentStatus + " to " + newStatus);
         }
-
-        // Restore inventory when an eligible order is cancelled.
+    
+        // Handle cancellation.
         if (newStatus == OrderStatus.CANCELLED) {
+    
+            // Restore product stock.
             order.getItems().forEach(item -> {
                 Product product = item.getProduct();
                 product.setStock(product.getStock() + item.getQuantity());
             });
+    
+            // Create a refund record.
+            Refund refund = new Refund(order, order.getTotalAmount());
+    
+            // Associate refund with order.
+            order.setRefund(refund);
+        }
+    
+        order.setStatus(newStatus);
+    
+        Order savedOrder = orderRepository.save(order);
+    
+        return toOrderResponse(savedOrder);
+    }
+    
+    @Transactional
+    public OrderResponse cancelOrder(String email, Long orderId) {
+
+        User user = getUserByEmail(email);
+
+        Order order = orderRepository.findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+
+        if (order.getStatus() != OrderStatus.PLACED
+                && order.getStatus() != OrderStatus.CONFIRMED) {
+            throw new IllegalArgumentException(
+                    "Only PLACED or CONFIRMED orders can be cancelled");
         }
 
-        order.setStatus(newStatus);
+        order.getItems().forEach(item -> {
+            Product product = item.getProduct();
+            product.setStock(product.getStock() + item.getQuantity());
+        });
+
+        order.setStatus(OrderStatus.CANCELLED);
+
+        Refund refund = new Refund(order, order.getTotalAmount());
+        order.setRefund(refund);
 
         Order savedOrder = orderRepository.save(order);
 
         return toOrderResponse(savedOrder);
     }
+        
 }

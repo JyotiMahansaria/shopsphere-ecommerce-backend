@@ -69,4 +69,15 @@ public class OrderController {
         return ResponseEntity.ok(
                 orderService.updateOrderStatus(orderId, request.status()));
     }
+    
+ // Customer: Cancel their own order
+    @PutMapping("/{orderId}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<OrderResponse> cancelOrder(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @PathVariable Long orderId) {
+
+        return ResponseEntity.ok(
+                orderService.cancelOrder(userDetails.getUsername(), orderId));
+    }
 }
